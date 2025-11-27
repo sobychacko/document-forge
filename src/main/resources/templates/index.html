@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Forge - AI Document Creation Studio</title>
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366F1',
+                        xlsx: '#22C55E',
+                        pptx: '#F97316',
+                        docx: '#3B82F6',
+                        pdf: '#EF4444',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- HTMX -->
+    <script src="/webjars/htmx.org/2.0.4/dist/htmx.min.js"></script>
+
+    <style>
+        .htmx-request .loading-indicator { display: flex; }
+        .htmx-request .submit-text { display: none; }
+        .loading-indicator { display: none; }
+
+        /* Document type selection */
+        .doc-type-btn { transition: all 0.2s ease; }
+        .doc-type-btn:hover { transform: translateY(-2px); }
+        .doc-type-btn.selected { ring: 2px; ring-offset: 2px; }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-4xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-900">Document Forge</h1>
+                        <p class="text-sm text-gray-500">AI-Powered Document Creation</p>
+                    </div>
+                </div>
+                <a href="https://github.com/spring-projects/spring-ai" target="_blank"
+                   class="text-gray-500 hover:text-gray-700 transition-colors">
+                    <span class="text-sm">Powered by Spring AI</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto px-4 py-8">
+
+        <!-- Tagline -->
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-2">Describe it. Download it.</h2>
+            <p class="text-gray-600">Create real Excel, PowerPoint, Word, and PDF documents using AI</p>
+        </div>
+
+        <!-- Generation Form -->
+        <form hx-post="/generate"
+              hx-target="#response-area"
+              hx-swap="innerHTML"
+              class="bg-white rounded-xl shadow-lg p-6 mb-8">
+
+            <!-- Document Type Selection -->
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-3">
+                    What type of document do you want to create?
+                </label>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <th:block th:each="type : ${documentTypes}">
+                        <label class="doc-type-btn cursor-pointer">
+                            <input type="radio" name="documentType" th:value="${type}"
+                                   class="peer hidden" required>
+                            <div th:class="'p-4 rounded-lg border-2 border-gray-200 text-center transition-all peer-checked:border-2 hover:border-gray-300 ' +
+                                          'peer-checked:border-' + ${type.name().toLowerCase()}">
+                                <div th:class="'w-12 h-12 mx-auto mb-2 rounded-lg flex items-center justify-center ' +
+                                              'bg-' + ${type.name().toLowerCase()} + '/10'">
+                                    <!-- Excel Icon -->
+                                    <svg th:if="${type.name() == 'XLSX'}" class="w-6 h-6 text-xlsx" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                    </svg>
+                                    <!-- PowerPoint Icon -->
+                                    <svg th:if="${type.name() == 'PPTX'}" class="w-6 h-6 text-pptx" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                                    </svg>
+                                    <!-- Word Icon -->
+                                    <svg th:if="${type.name() == 'DOCX'}" class="w-6 h-6 text-docx" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                    </svg>
+                                    <!-- PDF Icon -->
+                                    <svg th:if="${type.name() == 'PDF'}" class="w-6 h-6 text-pdf" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                                    </svg>
+                                </div>
+                                <span class="text-sm font-medium text-gray-700" th:text="${type.displayName}">Excel</span>
+                            </div>
+                        </label>
+                    </th:block>
+                </div>
+            </div>
+
+            <!-- Prompt Input -->
+            <div class="mb-6">
+                <label for="prompt" class="block text-sm font-medium text-gray-700 mb-2">
+                    Describe the document you want to create
+                </label>
+                <textarea id="prompt"
+                          name="prompt"
+                          rows="4"
+                          required
+                          class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent resize-none transition-shadow"
+                          placeholder="Example: Create a sales report for Q4 2024 with monthly revenue, expenses, and profit columns. Include sample data for October, November, and December."></textarea>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit"
+                    class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-3 px-6 rounded-lg transition-colors flex items-center justify-center space-x-2">
+                <span class="submit-text">Generate Document</span>
+                <span class="loading-indicator items-center space-x-2">
+                    <svg class="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span>Generating...</span>
+                </span>
+            </button>
+        </form>
+
+        <!-- Response Area -->
+        <div id="response-area">
+            <!-- Initial empty state -->
+            <div class="text-center py-12 text-gray-500">
+                <svg class="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                          d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                <p>Your generated documents will appear here</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-4xl mx-auto px-4 py-8 text-center text-gray-500 text-sm">
+        <p>Built with <a href="https://spring.io/projects/spring-ai" class="text-primary hover:underline">Spring AI</a>
+           and <a href="https://www.anthropic.com/claude" class="text-primary hover:underline">Claude Skills</a></p>
+    </footer>
+
+</body>
+</html>
