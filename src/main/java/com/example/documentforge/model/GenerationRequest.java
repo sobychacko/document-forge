@@ -11,6 +11,14 @@ public record GenerationRequest(
 		DocumentType documentType,
 
 		@NotBlank(message = "Prompt is required")
-		String prompt
+		String prompt,
+
+		boolean useWatermark
 ) {
+	/**
+	 * Constructor without watermark option (defaults to false).
+	 */
+	public GenerationRequest(DocumentType documentType, String prompt) {
+		this(documentType, prompt, false);
+	}
 }

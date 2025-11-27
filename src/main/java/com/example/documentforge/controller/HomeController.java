@@ -23,6 +23,7 @@ public class HomeController {
 	public String home(Model model) {
 		model.addAttribute("documentTypes", DocumentType.values());
 		model.addAttribute("history", generationService.getHistory());
+		model.addAttribute("hasCustomSkill", generationService.hasCustomSkill());
 		return "index";
 	}
 

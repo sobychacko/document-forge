@@ -8,8 +8,11 @@ spring:
       api-key: ${ANTHROPIC_API_KEY}
       chat:
         options:
-          model: claude-sonnet-4-5-20250514
+          model: claude-sonnet-4-5
           max-tokens: 8192
+
+document-forge:
+  custom-skill-id: ${CUSTOM_SKILL_ID:}
 
 server:
   port: 8080
